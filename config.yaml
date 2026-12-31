@@ -1,0 +1,75 @@
+#------------------------------------------------------------
+# Values for this lesson.
+#------------------------------------------------------------
+
+# Which carpentry is this (swc, dc, lc, or cp)?
+# swc: Software Carpentry
+# dc: Data Carpentry
+# lc: Library Carpentry
+# cp: Carpentries (to use for instructor training for instance)
+# incubator: The Carpentries Incubator
+carpentry: 'incubator'
+
+# Alt-text description of the lesson.
+carpentry_description: 'Great Basin Workshop on AI-Enabled Research and Education'
+
+# Overall title for pages.
+title: 'Scaling Research with a Large Language Model API'
+
+# Date the lesson was created (YYYY-MM-DD)
+created: '2026-09-01'
+
+# Comma-separated list of keywords for the lesson
+keywords: 'LLM API, OpenAI-compatible, structured output, batch processing, Python, Google Colab, ASU Research Computing'
+
+# Life cycle stage of the lesson
+# refer to <https://docs.carpentries.org/resources/curriculum/lesson-life-cycle.html> for details
+# possible values: pre-alpha, alpha, beta, stable
+life_cycle: ~
+
+# License of the lesson
+license: 'CC-BY 4.0'
+
+# Link to the source repository for this lesson
+source: 'https://github.com/jgarciamesa/great-basin-llm-api-lesson'
+
+# Default branch of your lesson
+branch: 'main'
+
+# Who to contact if there are any issues
+contact: 'juanjosegarciamesa@gmail.com'
+
+# Navigation ------------------------------------------------
+#
+# Use the following menu items to specify the order of
+# individual pages in each dropdown section. Leave blank to
+# include all pages in the folder.
+
+# Order of episodes in your lesson
+episodes:
+- introduction.md
+- first-call.md
+- build-the-tool.md
+- experiments.md
+- simple-rag.md
+
+# Information for Learners
+learners:
+- setup.md
+- reference.md
+
+# Information for Instructors
+instructors:
+- instructor-guide.md
+- presession-checklist.md
+- troubleshooting.md
+
+# Learner Profiles
+profiles:
+- learner-profiles.md
+
+# Customisation ---------------------------------------------
+#
+# This space below is where custom yaml items (e.g. pinning
+# sandpaper and varnish versions) should live
+
