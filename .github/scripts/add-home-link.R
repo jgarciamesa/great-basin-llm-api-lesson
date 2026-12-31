@@ -12,14 +12,13 @@ add_home_link <- function(template = system.file(
   }
 
   link <- paste0(
-    '              <a class="d-block px-3 py-3 fs-6 fw-semibold ',
-    'link-body-emphasis text-decoration-none" ',
+    '              <a class="d-block text-decoration-none" ',
     'href="{{#site}}{{root}}{{/site}}{{#instructor}}instructor/{{/instructor}}home.html">HOME</a>'
   )
   home <- c(
     '          <div class="accordion accordion-flush" id="accordion-home-link">',
     '            <div class="accordion-item">',
-    '              <h2 class="accordion-header">',
+    '              <h2 class="accordion-header chapters">',
     link,
     '              </h2>',
     '            </div>',
