@@ -7,7 +7,9 @@ Pacific. [Workshop program](https://sites.google.com/view/great-basin-ai-worksho
 
 ## Teach or follow the lesson
 
-Start with the [published lesson](https://jgarciamesa.github.io/great-basin-llm-api-lesson/),
+Share the [workshop welcome page](https://jgarciamesa.github.io/great-basin-llm-api-lesson/files/welcome.html) with participants.
+
+For the teaching materials, open the [published lesson](https://jgarciamesa.github.io/great-basin-llm-api-lesson/),
 [participant handout](workshop/02_participant_handout.md), or
 [notebook in Google Colab](https://colab.research.google.com/github/jgarciamesa/great-basin-llm-api-lesson/blob/main/episodes/data/talking_to_a_model.ipynb).
 
