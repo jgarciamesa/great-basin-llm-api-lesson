@@ -116,6 +116,9 @@ jobs:
           git config --global --add safe.directory $(pwd)
         shell: bash
 
+      - name: "Add Home to the lesson sidebar"
+        run: Rscript .github/scripts/add-home-link.R
+
       - name: "Run Container and Build Site"
         id: build-and-deploy
         uses: carpentries/actions/build-and-deploy@v1

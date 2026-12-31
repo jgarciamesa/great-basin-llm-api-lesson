@@ -7,7 +7,7 @@ Pacific. [Workshop program](https://sites.google.com/view/great-basin-ai-worksho
 
 ## Teach or follow the lesson
 
-Share the [workshop welcome page](https://jgarciamesa.github.io/great-basin-llm-api-lesson/files/welcome.html) with participants.
+Share the [workshop home page](https://jgarciamesa.github.io/great-basin-llm-api-lesson/home.html) with participants.
 
 For the teaching materials, open the [published lesson](https://jgarciamesa.github.io/great-basin-llm-api-lesson/),
 [participant handout](workshop/02_participant_handout.md), or
@@ -34,6 +34,8 @@ prepared responses for practice without live API access.
 - Push lesson source updates to `main`. The **01 Maintain: Build and Deploy
   Site** workflow builds the site with Carpentries Workbench. GitHub Pages
   serves the generated root of `gh-pages`.
+- Keep the **Add Home to the lesson sidebar** build step when updating the
+  Workbench workflow. It inserts the top-level Home link in the Varnish theme.
 - Preview locally with `Rscript -e 'sandpaper::build_lesson(".")'` if the
   Workbench package is installed.
 - Run `python3 workshop/_gen_notebook.py` after changing the notebook source.
