@@ -4,20 +4,22 @@ site: sandpaper::sandpaper_site
 
 # Scaling Research with a Large Language Model API
 
-**Great Basin Workshop on AI-Enabled Research and Education** · University of Nevada, Reno
+## Great Basin AI Workshop
 
-The [tentative workshop program][workshop-program] lists this hands-on session
-for Monday, February 8, 2027, from 1:00 to 2:30 p.m. Pacific.
+This hands-on lesson is part of the Great Basin Workshop on AI-Enabled Research
+and Education at the University of Nevada, Reno. In Google Colab, you'll call
+a language model through an API, turn research abstracts into a CSV, and check
+whether the sources cited in a model's answer support its claims.
+
+The [tentative workshop program][workshop-program] lists this session for
+Monday, February 8, 2027, from 1:00 to 2:30 p.m. Pacific.
+
+## Get started
 
 [Open the notebook in Google Colab][colab-notebook] or
 [download the notebook](data/talking_to_a_model.ipynb). Follow [Setup](learners/setup.md)
 to make a notebook copy, connect to a CPU runtime, and add the
 instructor-provided session key to Colab Secrets.
-
-You will call a language model hosted by ASU Research Computing, turn three
-public abstracts into a CSV, and verify a model claim against the source.
-Then you will retrieve relevant abstracts from a 12-paper corpus and use
-them to answer a question with citations.
 
 ## Workshop sequence
 
