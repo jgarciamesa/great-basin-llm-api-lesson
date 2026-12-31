@@ -1,238 +1,56 @@
-# Using an API to Communicate with a Model — Participant Handout
+---
+title: "Participant Handout"
+---
 
-*AI for All Workshop · MSU Starkville · September 15, 2026 · Beginner Track 2
-The Mill, 600 Russell St, Starkville, MS 39759 · 2:45–4:15 PM CT*
+Great Basin Workshop on AI-Enabled Research and Education · University of Nevada, Reno
 
-In this session you will talk to a large language model the way researchers do
-outside of notebooks: by sending an HTTP request to an API. You will make your
-first API call to a production LLM in the first half of the hour, then turn
-that call into a small research tool that summarizes 12 abstracts across six
-fields and saves the results to a CSV.
+Monday, February 8, 2027 · 1:00–2:30 p.m. Pacific
 
-## Objectives
+[Tentative workshop program](https://sites.google.com/view/great-basin-ai-workshop/program)
 
-After this session you will be able to:
+You’ll use Python in Google Colab to call a language model hosted by ASU Research Computing. By the end of the session, you’ll have a CSV of three public arXiv abstracts and an answer grounded in a set of retrieved abstracts.
 
-- Send an authenticated request to the ASU Research Computing LLM API
-- Explain the fields in an API request *and* the fields in its response
-- Build a Python loop that batch-processes a list of inputs through the API
-- Handle one failed request by catching the error and retrying it
+## 1. Set up Colab
 
-**Before you arrive (5 minutes):** create your API key at
-<https://voyager.rc.asu.edu>. You will need it in Step 1.
+Bring a laptop with a browser and a Google account that can open [Google Colab](https://colab.research.google.com/). If you use a work or school account, check before the workshop that it can open and run a notebook.
 
-## What you will need
+1. Open the [lesson notebook in Colab](https://colab.research.google.com/github/jgarciamesa/great-basin-llm-api-lesson/blob/main/episodes/data/talking_to_a_model.ipynb) and choose **File → Save a copy in Drive**. If you prefer to upload it, [download the notebook](https://jgarciamesa.github.io/great-basin-llm-api-lesson/data/talking_to_a_model.ipynb) and choose **File → Upload notebook** in Colab.
+2. The instructor will provide an API key for use during this session only.
+3. Open **Secrets** (the key icon in the left sidebar). Add a secret named `ASU_LLM_API_KEY`, paste your key into **Value**, and enable **Notebook access** for your copy. Paste the key only into the Secrets panel.
+4. Select **Connect** to start a standard CPU runtime. Use the play button beside each cell and run the cells in order. For live requests, run **Install the SDK**, then the cell under **Read the secret and set up the client**.
 
-| Item | Where to get it |
-|---|---|
-| A laptop with a browser | Your own, or borrow one |
-| A Purdue ACCESS account | The workshop provides logins to the Anvil Notebook (or use your own ACCESS account) |
-| An ASU RC API key | Create one at [voyager.rc.asu.edu](https://voyager.rc.asu.edu) (~5 min) |
-| The notebook | `03_notebook_talking_to_a_model.ipynb` (shared in the workshop folder) |
+Keep the key private during screen sharing and when getting help. Use the embedded public abstracts or synthetic text for prompts. Colab can save notebook text and outputs with your Drive copy. [Google Colab FAQ](https://research.google.com/colaboratory/faq.html)
 
-**Setup (10 min, start now):** log in to the Anvil Notebook at
-<https://notebook.anvilcloud.rcac.purdue.edu>, upload the notebook, and open
-it. If you are running from home, install the one dependency first:
+## 2–3. Make a first call and read the response
 
-```bash
-pip install openai
-```
+Run **Make your first API call**, then **Read the response**. In the request, find the model ID, the message, and the output token limit. In the response, find these fields.
 
-## Step 1 — Set your key (don't hardcode it)
+| Field | What to look for |
+| --- | --- |
+| `choices[0].message.content` | The model’s answer. |
+| `choices[0].finish_reason` | Why generation ended. A value of `length` means it reached the output limit. |
+| `usage.total_tokens` | The combined token count for the request and reply, when reported. |
 
-**Do this in a terminal *before* you open the notebook** — that way the kernel
-starts with your key already in its environment:
+If an answer ends mid-sentence, which field would you check first?
 
-**macOS / Linux**
-```bash
-export OPENAI_API_KEY=sk-your-key-here
-```
+## 4. Build a literature-triage table
 
-**Windows PowerShell**
-```powershell
-$env:OPENAI_API_KEY = "sk-your-key-here"
-```
+Run sections **4a–4c**. The loop sends one abstract at a time, asks for a summary, method, and result, and saves the resulting rows to `triage_table.csv`. Use the **Download your CSV** cell or download the file from Colab’s **Files** sidebar while your runtime is still connected.
 
-Then in the notebook, run the **"Set your key"** cell. It prints the key back
-with the middle hidden — if you see `sk-abc…wxyz`, you're ready.
+Look at the `status` column and use `arxiv_id` to find the source. Pick an `ok` row and verify one claim against the abstract. If the batch stopped at an API error, you can export the rows attempted or rerun with prepared samples.
 
-> **Note — "I exported the key but the notebook can't see it"**
-> The notebook's kernel is a *separate process* from your terminal. It only
-> sees environment variables that existed **when the kernel started**, so a
-> key you exported afterwards (or typed into the notebook's own terminal tab)
-> is invisible to it. Two fixes:
-> - Run the **"or set it here, without restarting"** cell right below the key
->   cell. It asks for the key with the input hidden and never saves it.
-> - Or restart the kernel (*Kernel → Restart Kernel* — no need to re-run
->   anything yet), then run the "Set your key" cell again.
->
-> Either fix is fine. The instructor will call this out in the first ten
-> minutes — it's the most common hiccup in the session.
+## 5. Compare prompts and check a claim
 
-## Step 2 — One call
+Run **Compare two prompts and verify a claim**. Both prompts use the same Milan air-quality abstract, and the second requests a supporting quote. Find the reported percentage in the abstract and check what it measures. Does each reply describe it accurately? Can you locate the quoted words in the source?
 
-Run the **"First call"** cell. You should see the model's reply printed, plus
-how many tokens it used and how long it took. Change `MAX_TOKENS` to 10, 50,
-or 200 and run it again — watch what happens to the reply, the usage, and the
-latency.
+## 6. Retrieve passages and answer from them
 
-### Anatomy of the request
+In live mode, run **Install ChromaDB**, then run the retrieval-augmented generation (RAG) cells. ChromaDB downloads its embedding model on first use and retrieves three related abstracts from the 12-paper corpus. Use the workshop question “Which of these papers uses satellite data, and what is it trying to predict?” Read the retrieved titles and IDs before inspecting the model's answer. Find its bracketed citations, such as `[2405.19901v1]`, in the retrieved set and check which words support the answer. If the ChromaDB step stalls, enable `USE_KEYWORD_RETRIEVAL = True` in section 6a and continue with the live API answer. [Retrieval-augmented generation episode](https://jgarciamesa.github.io/great-basin-llm-api-lesson/simple-rag.html)
 
-Everything you sent is visible in the `client.chat.completions.create(...)`
-call:
+## If you get stuck or return after the workshop
 
-```python
-client.chat.completions.create(
-    model=MODEL,                         # 1 — which model to run (from the
-                                         #    "pick a model" cell above)
-    messages=[{                          # 2 — the conversation
-        "role": "system", "content": "..." #   "system" = standing instructions
-    }, {                                 #    "user" = this turn's input
-        "role": "user", "content": "..."
-    }],
-    max_tokens=120,                       # 3 — stop generating after this
-                                         #    many tokens (cost control)
-    temperature=0.3,                      # 4 — sampling randomness, 0–1
-                                         #    (lower = more predictable)
-)
-```
+Set `USE_SAMPLE_RESPONSES = True` in the settings cell and rerun from there, skipping **Install the SDK** and **Install ChromaDB**. You can read the response, build a three-row CSV, compare two prepared replies, and verify the prepared answer to the satellite-data question against the keyword retrieval results without a key. You still need a Colab runtime to execute the cells.
 
-1. **`model`** — which model on the gateway runs your request.
-2. **`messages`** — the conversation as a list of turns. `system` sets
-   standing instructions; `user` is this turn's input.
-3. **`max_tokens`** — a ceiling on how many tokens the model may generate.
-   Token limits are the main way you keep costs and runtimes in check.
-4. **`temperature`** — how much randomness goes into picking the next token.
-   Low values make output predictable; high values make it creative.
+If the instructor opens the scaling exercise, follow the notebook’s directions to run extraction over all 12 abstracts.
 
-> **Note:** the call itself doesn't include the base URL or the key. Both
-> live in the `OpenAI(base_url=..., api_key=...)` line — one place each,
-> so they can't drift out of sync inside your code.
-
-### Anatomy of the response
-
-Every reply comes back as a JSON object with the same shape. Here is a
-typical one, with each field explained:
-
-```json
-{
-  "id": "chatcmpl-2d4be949-...",            // 1 — unique ID for this
-                                            //    response; send it to support
-                                            //    when reporting a problem
-  "object": "chat.completion",              // 2 — the kind of object this
-                                            //    is (almost always this value
-                                            //    for chat completions)
-  "created": 1757984284,                    // 3 — Unix timestamp (seconds since
-                                            //    1970) of when the response
-                                            //    was created
-  "model": "llama3.1",                      // 4 — the model that actually
-                                            //    handled the request (can
-                                            //    differ from what you asked
-                                            //    for, if the gateway routed
-                                            //    it elsewhere)
-  "choices": [                              // 5 — the answer(s). A list
-    {                                       //    because n > 1 can request
-      "index": 0,                           //    several alternatives; 0
-                                            //    for the first one
-      "message": {                          //    the model's reply lives
-        "role": "assistant",                //    inside "message"
-        "content": "This study proposes..."//    the text you wanted
-      },
-      "finish_reason": "stop",              // 6 — why generation stopped:
-                                            //    "stop" = model finished
-                                            //    naturally, "length" = hit
-                                            //    max_tokens, "content_filter"
-                                            //    = safety filter tripped
-      "logprobs": null                      //    per-token probabilities;
-                                            //    null unless requested
-    }
-  ],
-  "usage": {                                // 7 — what this call consumed
-    "prompt_tokens": 12,                    //    tokens in your messages
-    "completion_tokens": 87,                //    tokens in the reply
-    "total_tokens": 99                      //    sum; billing is based on
-                                            //    this
-  }
-}
-```
-
-Three of these matter most for your work:
-
-1. **`choices[0].message.content`** — the actual text. This is the field
-   every loop in Step 3 reads.
-2. **`choices[0].finish_reason`** — if it says `"length"`, your reply was
-   cut off at `max_tokens`; raise the limit and try again.
-3. **`usage.total_tokens`** — the cost meter. The batch tool in Step 3
-   adds these up so you know what the whole run cost.
-
-> **Note:** in the notebook you rarely touch these fields directly — the
-> OpenAI client unpacks them into attributes. `response.choices[0].message.content`
-> is the same as `choices[0].message.content` above, and `response.usage`
-> gives you the token counts. Knowing the raw shape matters when you read
-> documentation (which describes the JSON, not the Python) or when you move
-> to a language without a client library.
-
-## Step 3 — Turn the call into a tool (25 min)
-
-The "batch tool" cells read the 12 embedded abstracts (2 per field, 6
-fields), ask the model for a 2–3 sentence **summary** and the **method** for
-each one, and write the results to `triage_table.csv`.
-
-The interesting parts:
-
-- **One loop, twelve calls.** The same `create()` you ran in Step 2 now runs
-  inside a `for` loop. Nothing about the API call changes — only the number
-  of times you make it.
-- **Structured output.** The prompt asks for JSON with `summary` and
-  `method` fields, and the code parses it out. Models don't always follow
-  instructions perfectly, so the code strips stray code fences and retries
-  once if parsing fails — a `result` column records what happened to each
-  row.
-- **Rate limits and retries.** If a request returns a 429 (rate limit), the
-  code waits a few seconds and tries again instead of crashing.
-
-Run the cells in order, then open `triage_table.csv`. You should have twelve
-rows: one per abstract, each with a field, title, arXiv ID, summary, method,
-and a status.
-
-## Step 4 — Experiment (15 min)
-
-Try at least two of these; the TA is nearby if you get stuck.
-
-- **Change the prompt.** Ask for the summary in one sentence instead of
-  three. Ask for a "significance" rating (1–5) instead of the method. How
-  does the CSV change?
-- **Change the temperature.** Run the same prompt at `temperature=0.0` and
-  `temperature=0.9`. Which gives you more consistent summaries?
-- **Change `max_tokens`.** Set it to 20. Watch `finish_reason` become
-  `"length"` and your summaries get truncated.
-- **Pick a different model.** Re-run the "pick a model" cell, choose a
-  different one, and compare quality and speed on the same abstract.
-- **Break it on purpose.** Set `max_tokens=1` in the batch loop. Read the
-  error the retry logic produces, then fix it.
-
-## Around the API (5 min, if we have time)
-
-You don't need to use raw API calls in your daily work — several tools wrap
-the same model for you. Here are the ones we have in the room:
-
-- **OpenCode** — a terminal AI assistant you point at your repo
-- **VS Code + BYOK** — your editor, using your own API key
-- **Jupyter AI** — a chat cell inside Jupyter, with your notebook as context
-- **AnvilGPT** — the Anvil-hosted assistant for job scripts and cluster
-  questions
-
-Same models, different wrappers. The API call in this notebook is what all
-of them do under the hood.
-
-## Key points
-
-- A model call is just an HTTP request: a URL, a key, a JSON body. The
-  OpenAI client hides the HTTP so you can focus on the conversation.
-- The response has a fixed shape. `choices[0].message.content` is the text;
-  `usage.total_tokens` is the cost meter; `finish_reason` tells you if your
-  reply was cut off.
-- Batch work is a `for` loop around one API call, plus error handling for
-  the requests that fail.
-- Never hardcode your API key. Read it from the environment or use the
-  hidden-input cell.
+Before you leave, download your CSV, save your notebook if you want to keep your edits, and delete the session key from Colab **Secrets**.

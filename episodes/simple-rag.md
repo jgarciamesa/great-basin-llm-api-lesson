@@ -1,195 +1,120 @@
 ---
 title: "A Simple RAG Example"
-teaching: 15
-exercises: 6
+teaching: 12
+exercises: 8
 ---
 
 :::::::::::::::::::::::::::::::::::::: questions
 
-- How do I make a model answer from *my* documents?
-- Why does a vector database find the right paper even when no words match?
+- How does a program select source passages for a language-model request?
+- How can I check an answer that cites retrieved sources?
 
 ::::::::::::::::::::::::::::::::::::::::::::::::
 
 ::::::::::::::::::::::::::::::::::::: objectives
 
-- Explain retrieval-augmented generation (RAG) in one sentence.
-- Store the 12 abstracts in a vector database and search them by meaning.
-- Put the retrieved passages into the prompt so the model answers from them.
+- Retrieve relevant passages from a collection of 12 research abstracts.
+- Explain how embeddings and a vector database support retrieval.
+- Check whether the cited abstracts support the answer.
 
 ::::::::::::::::::::::::::::::::::::::::::::::::
 
-## What RAG is
+## Retrieve sources, then generate an answer
 
-So far the model has answered from what it saw in its training data. With
-**RAG** (**R**etrieval-**A**ugmented **G**eneration) you hand it the source
-text *with the question* and ask it to answer from that text. The idea has
-two steps:
+**Retrieval-augmented generation (RAG)** combines two operations. The program
+retrieves passages relevant to a question, then includes those passages in a
+prompt so the model can answer from them.
 
-1. **Retrieve** — find the documents (or passages) most relevant to the
-   question.
-2. **Generate** — ask the model to answer using only the passages you found.
+Open **6. Retrieve passages and answer from them** in the
+[lesson notebook][colab-notebook]. Run section 4a first so that `ABSTRACTS`
+contains all 12 papers. Retrieval reads that collection directly, so you can
+run this exercise after the three-paper CSV.
 
-Production systems (like Purdue's AnvilGPT) do the retrieving with a **vector
-database**: a store that finds text by *meaning*. This episode builds one for
-real, over the 12 abstracts from the *Build the research tool* episode, using
-[ChromaDB](https://www.trychroma.com) — an open-source vector database that
-installs with one `pip`.
+## 6a. Retrieve relevant abstracts
 
-You need `ABSTRACTS`, `client`, and `MODEL` from the earlier episodes, so run
-*Build the research tool* (or the notebook's section 3a) first.
+In live mode, start with **Install ChromaDB**. The notebook uses
+[ChromaDB](https://www.trychroma.com) to keep the papers in a vector database
+in your Colab runtime. On the first run, it downloads an embedding model.
+An **embedding** represents a piece of text as numbers, allowing the database
+to compare the meaning of questions and abstracts.
 
-## Step 1 — Store: put the abstracts in a vector database
-
-First install the library. On Anvil, re-run this cell after every server
-restart — installed packages do not survive the session. The first install
-takes a minute or two; it is worth the wait.
-
-```python
-%pip install chromadb
-```
-
-An **embedding** is a list of numbers that represents what a piece of text
-*says*. Texts about similar things get similar numbers, so a paper about
-"urban air pollution" lands near a question about "city air quality" even
-though the words share nothing. A **vector database** stores one embedding
-per document and returns the closest ones to whatever you query with.
-
-```python
-import chromadb
-from chromadb.config import Settings
-
-chroma = chromadb.EphemeralClient(settings=Settings(anonymized_telemetry=False))
-collection = chroma.get_or_create_collection("abstracts")
-
-if collection.count() == 0:   # add only once; re-running the cell is safe
-    collection.add(
-        documents=[a["abstract"] for a in ABSTRACTS],
-        metadatas=[{"title": a["title"], "field": a["field"]} for a in ABSTRACTS],
-        ids=[a["id"] for a in ABSTRACTS],
-    )
-print(collection.count(), "abstracts stored")
-```
-
-Three things to notice. `EphemeralClient` keeps everything in memory — it is
-gone when the kernel stops, which is exactly right for a lesson. `add()`
-embeds each abstract (the first run downloads a small embedding model, about
-80 MB, so give it a minute) and stores it with the metadata you attach. And
-`ids` must be unique — they are how the database tells documents apart.
-
-## Step 2 — Retrieve: ask by meaning
+The notebook asks which paper uses satellite data and what it tries to
+predict. In the vector search, ChromaDB looks for the three abstracts whose
+embeddings are closest to the question's embedding.
 
 ```python
 QUESTION = "Which of these papers uses satellite data, and what is it trying to predict?"
-result = collection.query(query_texts=[QUESTION], n_results=3)
-
-for meta, distance in zip(result["metadatas"][0], result["distances"][0]):
-    print(f"{distance:.2f}  [{meta['field']}] {meta['title'][:70]}")
+collection.query(query_texts=[QUESTION], n_results=3)
 ```
 
-```output
-1.11  [Environmental Science] Urban Air Pollution Forecasting: a Machine Learning Approach leveraging Satelli
-1.42  [Environmental Science] Predicting concentration levels of air pollutants by transfer learning and recur
-1.51  [Energy] Lasso estimation for GEFCom2014 probabilistic electric load forecasting
-```
+Skip **Install ChromaDB** if you use prepared responses. In live mode, you
+can also skip that install and set `USE_KEYWORD_RETRIEVAL = True` if the
+installation or embedding download stalls. Keyword retrieval ranks the
+same abstracts by word matches and gives common words less weight.
 
-`distance` is a dissimilarity score: **lower means closer** to the question.
-The `title` and `field` come from the metadata you attached in `add()`. Your
-distance numbers may differ slightly from the ones shown — they depend on the
-embedding model version — but the ranking holds.
+## 6b. Generate an answer using the retrieved evidence
 
-## Step 3 — Generate: answer from the passages you found
-
-Now build a prompt that contains (a) an instruction to answer *only* from the
-passages, and (b) the passages themselves. Nothing else changes — same
-`client`, same `MODEL`, same `create()` call:
+In live mode, the notebook sends one request containing the question and
+retrieved passages. In sample mode, it shows a prepared reply for the
+workshop question. Look for bracketed arXiv IDs such as `[2405.19901v1]` in
+the answer. Each ID identifies the abstract that the reply cites.
 
 ```python
-def rag_answer(question, k=3):
-    result = collection.query(query_texts=[question], n_results=k)
-    passages = "\n\n".join(
-        f"[{i+1}] ({meta['field']}) {meta['title']}\n{doc}"
-        for i, (meta, doc) in enumerate(zip(result["metadatas"][0],
-                                            result["documents"][0]))
-    )
-    prompt = (
-        "Answer the question using ONLY the passages below. Cite the passage "
-        "number(s) [1], [2], ... for each claim. If the passages do not contain "
-        "the answer, say so.\n\n"
-        f"Question: {question}\n\nPassages:\n{passages}"
-    )
-    resp = client.chat.completions.create(
-        model=MODEL,
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0,
-    )
-    return resp.choices[0].message.content
-
-print(rag_answer(QUESTION))
+passages = "\n\n".join(
+    f"[{record['id']}] {record['title']}\n{record['abstract']}"
+    for record in retrieved
+)
 ```
 
-You should get an answer that names the satellite paper and says what it
-predicts, with citations like `[1]`.
+## 6c. Check the cited abstracts
 
-### What you just built
-
-That is a real, if tiny, RAG pipeline. The pieces map directly onto the big
-systems:
-
-| This episode | A production RAG system |
-|---|---|
-| a ChromaDB collection | a vector database (Chroma, pgvector, FAISS, ...) |
-| `collection.add(...)` — embed and store | an ingestion pipeline |
-| `collection.query(...)` — nearest passages | the retriever |
-| `rag_answer()` — passages + question in the prompt | the same: context in the prompt |
-
-The `generate` step is identical in both. Most of the engineering in RAG
-lives in the `retrieve` step — finding the right passages before the model
-ever sees the question.
+Run the check cell to read the cited abstracts. Find the source text for
+each claim in the answer.
 
 ::::::::::::::::::::::::::::::::::::: callout
-### Note that
 
-- **The default embedding model is small and general.** It works well here;
-  for specialized text (medical jargon, law), pick an embedding model trained
-  on that domain.
-- **We embed whole abstracts.** Long documents must be split into passages
-  (**chunking**) first, and chunk size is a real decision. Our 12 abstracts
-  are already short enough.
+### Read the source IDs
 
-A plain word-overlap search also works at this size — try it as an exercise
-below and compare. The vector database earns its keep when synonyms and
-paraphrase start mattering.
+An arXiv ID identifies the paper even when it appears in a different
+position in the retrieval results. Check that a cited paper is among the
+retrieved passages and that its abstract supports the claim.
+
 ::::::::::::::::::::::::::::::::::::::::::::::::
 
 ::::::::::::::::::::::::::::::::::::: exercises
 
-**Find a match with no shared words.** Query the collection with questions
-that use none of the words in any abstract, for example:
+### Check the satellite answer
 
-```python
-for q in ["What do these papers say about air quality in cities?",
-          "How can hospitals make MRI scans from different machines comparable?",
-          "Which paper predicts electricity demand?"]:
-    result = collection.query(query_texts=[q], n_results=1)
-    m = result["metadatas"][0][0]
-    print(f"{result['distances'][0][0]:.2f}  [{m['field']}] {m['title'][:70]}")
-```
+1. Locate the cited abstract and record its arXiv ID.
+2. Check which satellite the authors used and what the models forecast.
+3. In live mode, try changing `QUESTION` to ask which paper investigates
+   day-ahead electricity demand. Rerun retrieval, generation, and
+   the citation check. In sample mode, compare the relevance of the retrieved
+   abstracts to the original question.
 
-The first finds the pollution papers, the second the MRI-harmonization
-papers, the third the load-forecasting papers — none of the question words
-appear in those titles. That is meaning-based search. **Stretch:** create a
-second collection with 5–10 pieces of your own writing (meeting notes, your
-lab's SOPs — anything non-sensitive) and query it.
+:::::::::::::::::::::::: solution
+
+The Milan air-quality paper, `2405.19901v1`, uses Sentinel-5P satellite
+observations alongside other inputs to forecast next-day levels of five
+major pollutants. A citation is useful when its abstract supports that
+description.
+
+:::::::::::::::::::::::::::::::::
+
 ::::::::::::::::::::::::::::::::::::::::::::::::
+
+:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: instructor
+
+Have learners identify the likely source before generating an answer. If the
+embedding download stalls, continue with keyword retrieval. If the ASU
+gateway remains unavailable, use sample mode and inspect the same citation.
+
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 ::::::::::::::::::::::::::::::::::::: keypoints
 
-- RAG = **retrieve** the relevant passages, then **generate** an answer from
-  them.
-- A vector database finds text by meaning: embeddings turn text into numbers,
-  and similar meaning lands nearby.
-- The generate step is the same `create()` call as anywhere else in the
-  lesson — the passages just join the prompt.
+- Retrieval chooses passages to include as evidence in the prompt.
+- Vector search compares embeddings of the question and candidate passages.
+- Verify generated claims against the abstracts identified by the citations.
 
 ::::::::::::::::::::::::::::::::::::::::::::::::

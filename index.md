@@ -2,37 +2,31 @@
 site: sandpaper::sandpaper_site
 ---
 
-# Using an API to Communicate with a Model
+# Scaling Research with a Large Language Model API
 
-In this lesson you talk to a large language model (LLM) through a
-web API -- the same kind of service you call to look up the weather or query
-a database. You begin by sending your first message with the `openai` Python
-package and reading the model's reply. Then you turn that call into a small
-**research tool**: a script that runs the same
-structured question over 12 arXiv abstracts and collects the answers into
-a table (CSV). One row per paper, with a one-line summary, the main
-method, and the key result.
+**Great Basin Workshop on AI-Enabled Research and Education** · University of Nevada, Reno
 
-The model lives on Arizona State University's (ASU) Research Computing's
-servers, so you are the client: you send it messages over HTTPS and receive
-structured text you can drop straight into a spreadsheet.
-By the end you will be able to point the same key and endpoint at the everyday
-tools you already use (VS Code, Jupyter AI, OpenCode).
+The [tentative workshop program][workshop-program] lists this hands-on session
+for Monday, February 8, 2027, from 1:00 to 2:30 p.m. Pacific.
 
-## What you'll use and how it fits together
+[Open the notebook in Google Colab][colab-notebook] or
+[download the notebook](data/talking_to_a_model.ipynb). Follow [Setup](learners/setup.md)
+to make a notebook copy, connect to a CPU runtime, and add the
+instructor-provided session key to Colab Secrets.
 
-- **The API:** the ASU Research Computing LLM gateway
-  ([`https://openai.rc.asu.edu/v1`][rc-gateway]), an **OpenAI-compatible** API.
-  Because it follows the OpenAI format, the standard [`openai` Python
-  SDK][openai-sdk], and any other OpenAI-compatible tool, works with it as-is.
-- **A notebook:** you run the lesson in a Jupyter notebook, either on the
-  **Purdue Anvil Notebook** (in a browser, the environment is provided), in
-  **Google Colab** as a browser alternative, or on your own laptop. The
-  [Setup](learners/setup.md) page gets you started and sets your **API key**.
-- **Basic Python:** reading a script and editing a few cells is all you need.
+You will call a language model hosted by ASU Research Computing, turn three
+public abstracts into a CSV, and verify a model claim against the source.
+Then you will retrieve relevant abstracts from a 12-paper corpus and use
+them to answer a question with citations.
 
-The lesson moves in six steps: **Setup**, then **What is an LLM API?**,
-**Your first call**, **Building the research tool**, **Experiments & tools**,
-and **A simple RAG example**. A **Reference** page (glossary, a quick
-troubleshooting table, and links) is in the menu, and the working notebook is
-available at [`data/talking_to_a_model.ipynb`](data/talking_to_a_model.ipynb).
+## Workshop sequence
+
+1. [Introduction](episodes/introduction.md). Identify the API client, service, and request.
+2. [Your first call](episodes/first-call.md). Send a request and inspect the reply and token count.
+3. [Build the research tool](episodes/build-the-tool.md). Generate structured rows and export a CSV.
+4. [Compare prompts and verify a claim](episodes/experiments.md). Check a model reply against the abstract.
+5. [Retrieval-augmented generation](episodes/simple-rag.md). Retrieve evidence, ask a grounded question, and verify citations.
+
+If live service is unavailable or you return after the workshop, follow the
+notebook's instructions for prepared responses and keyword retrieval. For
+definitions and quick fixes, see the [Reference](learners/reference.md).

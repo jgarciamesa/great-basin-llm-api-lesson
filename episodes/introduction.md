@@ -6,88 +6,75 @@ exercises: 0
 
 :::::::::::::::::::::::::::::::::::::: questions
 
-- What exactly is a "large language model API", and how is it different from running a model yourself?
-- What does a request to this API look like under the hood?
+- What happens when your Colab notebook sends a message to a language model?
+- What information does an API request need?
 
 ::::::::::::::::::::::::::::::::::::::::::::::::
 
 ::::::::::::::::::::::::::::::::::::: objectives
 
-- Explain the client / service relationship behind an LLM API.
-- Describe the three things you choose in a request: the model, the messages, and the knobs.
-- Locate the answer in the response JSON.
+- Describe how the Colab notebook and the ASU service work together.
+- Identify the model, messages, and options in a request.
+- Locate the answer text in a response.
 
 ::::::::::::::::::::::::::::::::::::::::::::::::
 
 ## You are a client talking to a service
 
-The core idea of this lesson is one thing: **you send a message, you get a
-message back** — over the internet, to a model running on someone else's
-servers. You are a *client* talking to a *service*: the model is hosted for
-you, so you simply send it text and read the structured text it returns.
+Your Python code runs in Google Colab. It sends a request over HTTPS to the
+ASU Research Computing LLM gateway, which passes the request to the chosen
+model and returns a response. Your notebook is the *client*, and the gateway
+is the *service*.
 
-You'll use a real one: **ASU Research Computing's LLM gateway**, the same
-OpenAI-compatible API its own researchers use:
-
-- **Endpoint:** [`https://openai.rc.asu.edu/v1`][rc-gateway]
-- **SDK:** the standard [`openai` Python package][openai-sdk]
-- **Your key:** created in [Voyager][voyager] and given to you for this workshop
-
-The word **"OpenAI-compatible"** does a lot of work. It's a standard: any tool
-that talks to OpenAI talks to this too. That single fact is what unlocks the
-"tools around the API" at the end of the lesson.
+The gateway uses an OpenAI-compatible request format. We use the standard
+[`openai` Python SDK][openai-sdk] with the
+[ASU gateway base URL][rc-gateway]. The instructor will provide an API key
+for use during the session. Use the [Colab notebook][colab-notebook] to
+follow along.
 
 ## Anatomy of a request
 
-Before we write code, see what a request actually is. The Python SDK builds
-and sends a **JSON** document over the internet for you:
+The SDK sends a JSON document to `POST /v1/chat/completions`. The notebook's
+first request uses the same fields as this example.
 
-```python
-from openai import OpenAI
-
-client = OpenAI(
-    api_key="***",
-    base_url="https://openai.rc.asu.edu/v1",
-)
-
-resp = client.chat.completions.create(
-    model="<MODEL_NAME>",
-    messages=[
-        {"role": "user", "content": "Explain quantum computing in one sentence."}
-    ],
-)
+```json
+{
+  "model": "gemma4-31b-it",
+  "messages": [
+    {"role": "user", "content": "Explain what an API is in one sentence."}
+  ],
+  "max_completion_tokens": 128
+}
 ```
 
-Three things you're always choosing:
+Choose the `model` to answer, include the `messages` for the request, and set
+options such as `max_completion_tokens` to limit the reply. The SDK sends the
+key in the authorization header for a live request.
 
-1. **the `model`** — which model answers (from your key's live list),
-2. **the `messages`** — a list of `{role, content}` pairs,
-3. **optional settings** — like `temperature` (0 = as deterministic as the model allows).
+The response arrives as JSON. The SDK turns it into a Python object so your
+notebook can read the answer at `choices[0].message.content`.
 
-The response is JSON too, and the text you actually want lives at
-**`choices[0].message.content`**. The `openai` Python package builds this
-request for you and turns the JSON response back into a Python object you can
-read.
+### The message roles
 
-### The `role` field — the most useful concept today
+- `system` gives instructions that guide the response.
+- `user` provides the question or input.
+- `assistant` identifies the model's reply.
 
-- `system` = standing instructions (the kind of answer you want)
-- `user` = your turn (the text you send)
-- `assistant` = the model's reply
-
-You'll set a `system` message later to force *structured* output.
+Later, you will combine a system message with a JSON schema to extract the
+same fields from each public research abstract.
 
 :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: instructor
-Timing: 15 min (5 cold-open, 10 anatomy). Land the "client / service" frame and
-the `role` concept here — everything downstream depends on it. Show the endpoint
-and the word "openai-compatible" on screen; that's the seed for the tools tour.
+
+Show the path from a notebook cell to the gateway, then back to the notebook.
+Ask participants to identify the model ID, the user's message, and the token
+limit in the example.
+
 ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 ::::::::::::::::::::::::::::::::::::: keypoints
 
-- An LLM API is a *service*; you are a *client*. You send JSON, you get JSON back.
-- You always choose the **model**, the **messages** (`role` + `content`), and the **knobs**.
-- The answer is at `choices[0].message.content`.
-- It's **OpenAI-compatible**, so the `openai` Python SDK (and many other tools) just work.
+- Python in Colab sends requests to the ASU gateway over HTTPS.
+- Each request identifies a model and provides messages with roles and text.
+- The response stores the answer at `choices[0].message.content`.
 
 ::::::::::::::::::::::::::::::::::::::::::::::::

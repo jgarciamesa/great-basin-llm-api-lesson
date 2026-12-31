@@ -1,57 +1,46 @@
-# Using an API to Communicate with a Model
+# Scaling Research with a Large Language Model API
 
-A 75-minute Carpentries-style lesson for the **"AI for All"** workshop (ASU
-Research Computing / AIR). It takes researchers who are new to LLMs from
-*zero* to a small, working research tool that calls a model through an
-OpenAI-compatible API and returns structured JSON.
+A Carpentries Workbench lesson for the **Great Basin Workshop on AI-Enabled
+Research and Education** at the University of Nevada, Reno. The tentative
+program lists Hands-on I for Monday, February 8, 2027, from 1:00 to 2:30 p.m.
+Pacific. [Workshop program](https://sites.google.com/view/great-basin-ai-workshop/program)
 
-## The lesson
+## Teach or follow the lesson
 
-Participants run a Jupyter notebook (on Anvil in the browser, in Google Colab,
-or on their own machine) and, step by step:
+Start with the [published lesson](https://jgarciamesa.github.io/great-basin-llm-api-lesson/),
+[participant handout](workshop/02_participant_handout.md), or
+[notebook in Google Colab](https://colab.research.google.com/github/jgarciamesa/great-basin-llm-api-lesson/blob/main/episodes/data/talking_to_a_model.ipynb).
 
-1. **Make their first LLM API call** and read the response.
-2. **Build a research tool** that batches a set of real arXiv abstracts
-   through the model and returns structured output.
-3. **Run quick experiments** (prompt changes, temperature, structured output)
-   to build intuition for how to talk to a model.
+In a standard Colab CPU runtime, learners make an API request to ASU Research
+Computing, produce a literature-triage CSV, compare prompts and verify a claim,
+then build a retrieval-augmented generation workflow. The instructor provides
+keys for the session. The notebook reads the key from Colab Secrets and includes
+prepared responses for practice without live API access.
 
-The API key points to ASU Research Computing's OpenAI-compatible gateway
-(`openai.rc.asu.edu`), so no commercial account is needed.
+| Path | What it contains |
+| --- | --- |
+| `episodes/` | The five main lessons, from introducing the API through retrieval-augmented generation. |
+| `episodes/data/` | The canonical Colab notebook, its generator, and 12 public abstracts. |
+| `learners/` | Setup and a reference guide. |
+| `instructors/` | Run of show, rehearsal checklist, and troubleshooting under the site’s **Instructor View**. |
+| `profiles/` | Audience and prerequisites. |
+| `workshop/` | The workshop delivery kit, including the handout and a notebook copy. |
+| `config.yaml` | Workbench title, navigation, and repository metadata. |
 
-## Lesson structure
+## Build and maintain the site
 
-| Path | What it is |
-|------|------------|
-| `episodes/` | The five learner episodes (introduction → first call → build the tool → experiments → simple RAG), each with inline code. |
-| `episodes/data/` | The downloadable assets: the notebook (`talking_to_a_model.ipynb`) and the 12 abstracts (`research_abstracts.json`). |
-| `learners/` | Setup instructions and a reference page (glossary + troubleshooting). |
-| `instructors/` | Instructor guide, pre-session checklist, and a TA troubleshooting sheet (visible in the *Instructor* view). |
-| `profiles/` | Who the lesson is for. |
-| `config.yaml` | Site configuration (title, episode order, contact, etc.). |
+- Push lesson source updates to `main`. The **01 Maintain: Build and Deploy
+  Site** workflow builds the site with Carpentries Workbench. GitHub Pages
+  serves the generated root of `gh-pages`.
+- Preview locally with `Rscript -e 'sandpaper::build_lesson(".")'` if the
+  Workbench package is installed.
+- Run `python3 workshop/_gen_notebook.py` after changing the notebook source.
+  This regenerates both notebook files. Run `python3 workshop/_smoke_test.py`
+  to check the core notebook offline. Both commands use `nbformat`.
 
-## Where it's hosted
+## Credit
 
-The lesson site is built automatically by [The Carpentries
-Workbench][workbench] and deployed to GitHub Pages whenever you push to
-`main`. The live site is:
-
-**https://jgarciamesa.github.io/llm-api-lesson/**
-
-Open it with the *Instructor View* toggle (top-right) to see the instructor
-pages alongside the learner material.
-
-## Editing and rebuilding
-
-- Edit any Markdown file, `git commit`, and `git push` to `main`.
-- Watch the **"01 Maintain: Build and Deploy Site"** GitHub Actions workflow;
-  when it goes green, the site is updated.
-- For a local preview: `Rscript -e 'sandpaper::build_lesson(".")'` (requires
-  R and the `sandpaper` package), then open `site/docs/index.html`.
-
-## Citing this lesson
-
-See [`CITATION.cff`](CITATION.cff). The lesson content is licensed CC-BY 4.0
-(see [`LICENSE.md`](LICENSE.md)).
-
-[workbench]: https://carpentries.github.io/sandpaper-docs/
+Adapted from Juan José García Mesa's
+[Using an API to Communicate with a Model](https://github.com/jgarciamesa/llm-api-lesson).
+See [CITATION.cff](CITATION.cff) for citation details and [LICENSE.md](LICENSE.md)
+for the lesson and software licenses.

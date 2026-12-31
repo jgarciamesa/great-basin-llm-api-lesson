@@ -4,9 +4,8 @@
 hands-on input for the "batch-process a list → structured CSV" pattern.
 
 - **Source:** arXiv open API (`export.arxiv.org/api/query`), fetched 2026-08-28.
-- **Fields:** `field`, `title`, `abstract`, `arxiv_id`.
-- **Size:** ~1,900 words total — small on purpose. A 12-call batch finishes in
-  30–90 s, which fits the 75-min slot.
+- **Fields:** `field`, `title`, `abstract`, `id`. The triage CSV labels the paper ID `arxiv_id`.
+- **Size:** ~1,900 words total. Start with the three-abstract batch during the live lab.
 
 ## Fields covered
 Machine Learning (CS) · Biology · Materials Science · Environmental Science ·
@@ -29,11 +28,8 @@ Medicine / Health · Energy
 | 12 | Energy | 2302.12168v2 |
 
 ## Notes for the instructor
-- These abstracts are **embedded in the notebook** (`03_notebook_talking_to_a_model.ipynb`,
-  Section 3a), so participants never need to download this file. This file is the
-  editable source-of-truth if you want to swap in different abstracts or your own
-  institution's papers before the workshop.
-- To swap the data: edit this JSON, then re-run `_gen_notebook.py` to regenerate the
-  notebook. (Keep it to ~10–15 abstracts / ~2,000 words to stay inside the slot.)
-- All are public scientific abstracts — safe to send to the gateway. When you later
-  let participants use *their own* data (Experiment 4), the governance note applies.
+- The [lesson notebook](../../episodes/data/talking_to_a_model.ipynb) embeds the abstracts,
+  so participants can run the exercise without fetching a dataset.
+- For changes, use the dataset in [episodes/data](../../episodes/data/) and rebuild the notebook.
+  This workshop dataset is a copy for the original package layout.
+- The lab uses public abstracts. Use public or synthetic text for prompt variations.

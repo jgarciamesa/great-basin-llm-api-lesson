@@ -1,41 +1,22 @@
-# Using an API to Communicate with a Model
+# Great Basin workshop materials
 
-> **This folder is the workshop delivery package** for the Sept 15, 2026
-> "AI for All" session (MSU Starkville): instructor guide, handout, the
-> participant notebook, and pre-session material. It is developed and
-> versioned here, under `workshop/`, in this repo. The published Carpentries
-> lesson in `episodes/` tracks the same content in sandpaper form.
+**Hands-on I — Scaling Research with a Large Language Model API**
 
-**AI for All Workshop** — September 15, 2026, The Mill, MSU Starkville
-**Slot:** Beginner Track 2 (2:45–4:15 PM CT, 90-min block; content designed for 75 min + 15 min buffer)
-**System:** Purdue Anvil (ACCESS allocation) · **Gateway:** ASU RC LLM API (`https://openai.rc.asu.edu/v1`)
+Great Basin Workshop on AI-Enabled Research and Education · University of Nevada, Reno
 
-## What this lesson does
-Participants make their first LLM API call, read every field of the response,
-then build a small but real research tool: a batch loop that processes 12 real
-arXiv abstracts into a structured triage table (CSV). They finish with free
-experiment time and a tour of the researcher-facing tools that wrap the same
-API (OpenCode, VS Code BYOK, Jupyter AI, AnvilGPT).
+Monday, February 8, 2027 · 1:00–2:30 p.m. Pacific
 
-## Package contents
-| File | Who uses it |
-|---|---|
-| `01_instructor_guide.md` | You — 75-min timeline, script, facilitation notes, key logistics, fallbacks |
-| `02_participant_handout.md` | Attendees — copy-paste path, Anvil Notebook + laptop variants, experiments |
-| `03_notebook_talking_to_a_model.ipynb` | Everyone — ready-to-run Jupyter notebook (main vehicle) |
-| `04_presession_checklist.md` | You — D-7 → D-0 test plan, the single biggest risk (cluster egress) has a dedicated step |
-| `05_troubleshooting.md` | You + TAs — symptom → cause → fix table |
-| `data/research_abstracts.json` | Source dataset (12 real arXiv abstracts, provenance in `data/README.md`). **Also embedded in the notebook** so nothing needs downloading |
+[Tentative workshop program](https://sites.google.com/view/great-basin-ai-workshop/program)
 
-## The one thing to verify before anything else
-**Can Anvil reach `https://openai.rc.asu.edu` on outbound HTTPS 443?** This is the
-single biggest technical risk in the session. Step 2 of `04_presession_checklist.md`
-exists to answer it days before the workshop. Fallbacks (laptop-first, proxy, demo-only)
-are in the instructor guide §8.
+The [published lesson](https://jgarciamesa.github.io/great-basin-llm-api-lesson/) follows the Carpentries episodes and includes an Instructor View. During the workshop, use a standard Google Colab CPU runtime and the ASU Research Computing LLM API.
 
-## Key facts baked into the materials
-- ASU RC gateway is **OpenAI-compatible**: `openai` Python SDK with `base_url=https://openai.rc.asu.edu/v1`, key from Voyager (`voyager.rc.asu.edu` → LLM Access → Create Key).
-- Models list: `GET /v1/models` with the bearer key. The notebook auto-picks a model from the live list (defaults tried: `llama3.3`, `llama3.1`, `llama3`, `gpt-4o`, `mistral-large`).
-- Anvil Notebook (browser JupyterHub, no SSH keys needed): `notebook.anvilcloud.rcac.purdue.edu`, log in with ACCESS credentials, any Anvil allocation works.
-- Anvil usernames are `x-<ACCESS username>`; login nodes are not for real work — the notebook service is the clean path.
-- Data governance: tell participants not to send sensitive/regulated data to the gateway (mirrors AnvilGPT's own policy language).
+| Material | Where to begin |
+| --- | --- |
+| [Participant handout](02_participant_handout.md) | Colab setup, first response, literature triage, prompt comparison, and retrieval-augmented generation |
+| [Colab notebook](https://colab.research.google.com/github/jgarciamesa/great-basin-llm-api-lesson/blob/main/episodes/data/talking_to_a_model.ipynb) | Open an individual copy to work through the lab |
+| [Instructor guide](01_instructor_guide.md) | Run of show, teaching notes, and key handoff |
+| [Pre-session checklist](04_presession_checklist.md) | Fresh Colab rehearsal, concurrent use, and wrap-up |
+| [Troubleshooting](05_troubleshooting.md) | Recovery from setup, runtime, or API problems |
+| [Dataset provenance](data/README.md) | The public abstracts embedded in the notebook |
+
+The instructor will provide an API key for use during the workshop. Prepared responses in sample mode let participants complete all five episodes without a key.

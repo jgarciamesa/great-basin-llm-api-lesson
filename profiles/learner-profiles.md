@@ -2,34 +2,8 @@
 title: "Who This Lesson Is For"
 ---
 
-## Audience
+The [Great Basin Workshop on AI-Enabled Research and Education](https://sites.google.com/view/great-basin-ai-workshop/home) welcomes researchers, educators, students, and industry participants. This session is for learners making their first programmatic request to a large language model or interested in using model replies in a research workflow.
 
-This is a **beginner** session in the "AI for All" workshop. It is written for
-researchers and graduate students who are new to calling a large language model
-(LLM) through an API — not for anyone who already works with the `openai` SDK
-daily.
+Bring a laptop with a browser and a Google account that can run Colab. Familiarity with reading a short Python snippet is helpful. We will demonstrate how to run notebook cells and read the output. The instructor will provide an API key for use during the session. The [setup](setup.md) page walks through the steps.
 
-## What you already have
-
-- **Basic Python** — you can run a script, a variable, a `for` loop, and an
-  `if` statement without help. If you can open a Jupyter notebook and run a
-  cell, you can follow this lesson.
-- **A web browser** — most of the lesson runs in a notebook you open in a
-  browser, either on the Anvil cluster or on your own machine.
-- **An API key** — you will be issued (or create) a key for ASU Research
-  Computing's OpenAI-compatible gateway. The [Setup](setup.md) page walks you
-  through it.
-
-## What you do *not* need
-
-- No prior machine-learning, NLP, or deep-learning background.
-- No cloud, DevOps, or networking knowledge.
-- Nothing to install if you work on Anvil (we provide a pre-built notebook).
-
-## What you will leave with
-
-- The confidence to **make your first LLM API call** and read the result.
-- A small, working **research tool** that batches a set of abstracts through
-  the model and returns structured JSON.
-- A vocabulary for the next lesson (prompts, tokens, structured output,
-  rate limits) so the rest of the workshop makes sense.
+You will make a request, locate the model's answer and finish reason, and build a literature-triage CSV from public abstracts. You will also retrieve relevant abstracts for a question and check whether they support the model’s answer.

@@ -2,77 +2,26 @@
 title: "Pre-Session Checklist"
 ---
 
-Work backwards from doors (Tue, Sept 15, 2:45 PM slot). Each step is independent —
-do them in any order, but **Step 2 is the one that can sink the session, so do it first.**
+Use this checklist for the Great Basin workshop session on February 8, 2027, from 1:00 to 2:30 p.m. Pacific. [Tentative workshop program](https://sites.google.com/view/great-basin-ai-workshop/program)
 
-## Step 1 — Confirm attendee accounts on Anvil (D-7 → D-3)
-- [ ] Every participant has an **ACCESS account** and is on the workshop's ACCESS
-      allocation (PI adds users). Without this they can't log into Anvil Notebook.
-- [ ] Verify the list: names, ACCESS usernames. (Anvil shell usernames are
-      `x-<ACCESS username>` — notebook login uses the ACCESS username, so this mostly
-      matters for the SSH fallback.)
-- [ ] Confirm the allocation is an **Anvil** allocation (not just NAIRR cloud), so
-      the Anvil Notebook service is available to them.
+## Several days ahead
 
-## Step 2 — TEST EGRESS: can Anvil reach the ASU gateway?  ⚠️ THE BIG ONE
-The whole session assumes `https://openai.rc.asu.edu` is reachable from Anvil
-(outbound HTTPS 443). **Unverified. Test it days early.**
+- [ ] Share the published [lesson site](https://jgarciamesa.github.io/great-basin-llm-api-lesson/) and [Colab notebook](https://colab.research.google.com/github/jgarciamesa/great-basin-llm-api-lesson/blob/main/episodes/data/talking_to_a_model.ipynb). Ask learners to confirm they can open Colab and start a CPU runtime using their planned Google account.
+- [ ] Check both the public Colab link and the notebook download from a non-owner account. Keep the downloadable notebook, a demo CSV, the sample prompt replies, and a sample RAG answer with its retrieved abstracts available locally.
+- [ ] Confirm the headcount, Wi-Fi details, help channel, and pairing plan with the organizers. Confirm with ASU Research Computing that the workshop credentials cover attendees outside ASU. [Voyager account guidance](https://docs.rc.asu.edu/voyager-accounts/)
+- [ ] Rehearse the private handoff for the instructor-provided keys. Keep a separate demo key and a private list of issued key labels.
 
-- [ ] From an Anvil Notebook (or interactive Anvil job), run:
-      ```bash
-      curl -sS -o /dev/null -w '%{http_code} %{time_total}s\n' https://openai.rc.asu.edu/v1/models
-      ```
-      - `401` + fast response = **reachable** (it just wants a key — perfect).
-      - `000` / timeout / `SSL error` = **blocked** → go to the fallbacks below.
-- [ ] If blocked, ask the ACCESS help desk (support.access-ci.org) for:
-      - the outbound **proxy host:port** (then set `HTTPS_PROXY` in the notebook), or
-      - confirmation that egress to `*.rc.asu.edu` is allowed / can be allowed.
-- [ ] **Record the outcome here:**  ☐ reachable directly  ☐ via proxy `____`  ☐ blocked (use laptop-first)
+## Rehearse the exact release
 
-**Fallback decision (make by D-2):**
-| Outcome | Primary path |
-|---|---|
-| Reachable directly | Anvil Notebook (as written in the handout) |
-| Reachable via proxy | Anvil Notebook + one extra cell setting `HTTPS_PROXY` |
-| Blocked | **Laptop-first** (identical notebook, own Wi-Fi/hotspot); Anvil shown as context |
+- [ ] Start from a fresh Colab copy and standard CPU runtime. Add `ASU_LLM_API_KEY` to **Secrets** and enable **Notebook access**.
+- [ ] Run the live path. Confirm the selected `gemma4-31b-it` model returns readable text, supports the triage schema, writes three rows to `triage_table.csv`, answers both prompts, and returns a RAG answer citing the retrieved abstracts. Record the model ID and timing. Test any replacement model against the request and schema before announcing it. [ASU RC chat completions reference](https://docs.rc.asu.edu/ai/api/chat/)
+- [ ] Verify a workshop-style key works from hosted Colab. Requests originate in Colab's cloud runtime. ASU-only network restrictions can reject them even when a learner's laptop joins the ASU VPN. [ASU RC keys and allowed networks](https://docs.rc.asu.edu/ai/api/keys/)
+- [ ] Rehearse both RAG paths. On a fresh runtime, run **Install ChromaDB** and time the first use, which downloads the embedding model. Verify that the satellite-data question retrieves three abstracts with the Milan paper `2405.19901v1` among them. Check that the answer cites retrieved IDs in brackets and that the abstract supports its claim. Try `USE_KEYWORD_RETRIEVAL = True` in section 6a and confirm that the keyword fallback can still support a live ASU answer.
+- [ ] Use a few separate workshop keys and Colab runtimes to rehearse concurrent calls. Each notebook makes seven chat API calls in the core flow before reruns, including one to generate the RAG answer. Agree on how to stagger requests if the rehearsal shows queuing. [ASU RC limits and errors](https://docs.rc.asu.edu/ai/api/limits-and-errors/)
+- [ ] In a fresh copy, set `USE_SAMPLE_RESPONSES = True` and skip **Install the SDK** and **Install ChromaDB**. Check that the sample path produces three CSV rows, two replies to compare, three keyword-retrieved abstracts, and a prepared answer to verify.
 
-## Step 3 — API keys (D-3 → D-1)
-- [ ] Create **one key per participant** in Voyager (voyager.rc.asu.edu → LLM Access →
-      Create Key).
-- [ ] Note which **models** each key can use (`GET /v1/models` with a key) — the
-      notebook auto-picks, but you should know at least one works.
-- [ ] Decide the handoff method (instructor guide §6): pre-session email/ShareLink
-      (cleanest) / on-screen table / paper slips.
-- [ ] Keep **your own demo key + a known-good model name** separate and tested.
+## Day of and wrap-up
 
-## Step 4 — Test the full flow end-to-end with your demo key (D-2 → D-1)
-- [ ] In a **fresh** environment (new venv, or a fresh Anvil Notebook server), run the
-      notebook top to bottom: key cell → first call → batch → CSV.
-- [ ] Confirm the **model auto-pick** works: if it prints a model list, pick the ID
-      that actually responds and note it as your manual override.
-- [ ] Time the 12-call batch. If it's >2 min, trim Section 4 experiments or raise the
-      buffer. (Expected: 30–90 s.)
-- [ ] Verify `triage_table.csv` opens correctly in a spreadsheet.
-
-## Step 5 — Materials to the room (D-1 → doors)
-- [ ] Notebook distributed: shared link / repo / zip. (Single file is enough — data is
-      embedded.)
-- [ ] Participant handout projected or linked on the room screen.
-- [ ] Anvil Notebook URL on the screen: `https://notebook.anvilcloud.rcac.purdue.edu`
-- [ ] Pre-launch **2–3 Anvil Notebook servers** to confirm login → start → open works
-      and to have spares.
-- [ ] Venue Wi-Fi tested for the laptop-fallback crowd (or plan phone hotspots).
-- [ ] A **fallback laptop** with a known-good connection (hotspot ready).
-
-## Step 6 — Doorgame (D-0, ~30 min before)
-- [ ] Your demo environment is live and the first call returns text *right now*.
-- [ ] TAs know: (a) the egress status from Step 2, (b) the top 3 errors
-      (401 key / 404 model / connection) and their fixes, (c) the room-screen
-      run-of-show (instructor guide §10).
-- [ ] Keys are ready to hand out at the start.
-
----
-
-### One-liner to remember
-If Step 2 says *blocked*, flip the handout's default to **laptop-first** and rehearse
-the proxy cell. Everything else in this package works identically either way.
+- [ ] Open a separate demo copy, test the first call on venue Wi-Fi, and keep the Secrets pane closed on the display.
+- [ ] Walk helpers through the [run of show](instructor-guide.md) and [troubleshooting](troubleshooting.md), including when to switch to sample mode.
+- [ ] At close, ask learners to download their CSV and delete the session secret. Deactivate the workshop keys in Voyager, including the demo key if issued for the session, and reconcile the issued list. [ASU RC keys and allowed networks](https://docs.rc.asu.edu/ai/api/keys/)

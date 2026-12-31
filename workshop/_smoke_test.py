@@ -1,96 +1,108 @@
-"""Smoke-test the notebook's research-tool cells (3a, 3b, 3c) with a MOCK client.
+"""Run the Colab notebook's core cells locally with prepared and mock API responses."""
 
-Verifies, without hitting the real API:
-  - 3a loads 12 abstracts
-  - 3b's extract() handles: clean JSON, ```fenced``` JSON, and prose (-> retry -> PARSE FAILED)
-  - the retry-once path actually fires
-  - 3c writes a well-formed triage_table.csv with the right columns
-"""
-import json, types, sys, os
+import csv
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+
 import nbformat
 
-os.chdir(os.path.dirname(os.path.abspath(__file__)))
-nb = nbformat.read('03_notebook_talking_to_a_model.ipynb', as_version=4)
-cells = [c for c in nb.cells if c.cell_type == 'code']
-src = [c.source for c in cells]
 
-# Identify the cells by a stable marker in their source
-def find(marker):
-    for s in src:
-        if marker in s:
-            return s
-    raise SystemExit(f"cell not found: {marker}")
+WORKSHOP = Path(__file__).resolve().parent
+NOTEBOOK = WORKSHOP.parent / "episodes/data/talking_to_a_model.ipynb"
+CORE_CELLS = (
+    "first-call", "read-response", "load-data", "batch", "export", "compare",
+    "rag-retrieve", "rag-answer", "rag-check",
+)
 
-load_cell  = find("ABSTRACTS =")
-batch_cell = find("def extract")
-csv_cell   = find('triage_table.csv')
 
-# ---- Build a mock client whose .chat.completions.create returns canned text ---
-class FakeMsg:
-    def __init__(self, content): self.content = content
-class FakeChoice:
-    def __init__(self, content): self.message = FakeMsg(content)
-class FakeUsage:
-    total_tokens = 11
-class FakeResp:
-    def __init__(self, content):
-        self.choices = [FakeChoice(content)]
-        self.usage = FakeUsage()
+def run_cell(cells, name, state):
+    exec(compile(cells[name], name, "exec"), state)
 
-class FakeCompletions:
-    def __init__(self, script): self.script = script; self.calls = 0
-    def create(self, **kw):
-        self.calls += 1
-        return FakeResp(self.script(self.calls, kw))
 
-# Script by call number:
-#  calls 1..10  -> clean JSON
-#  call  11     -> fenced JSON (tests fence-stripping)
-#  call  12     -> prose that is NOT json (tests retry); call 13 (retry) -> clean JSON
-def script(n, kw):
-    if n == 11:
-        return '```json\n{"summary": "s11", "method": "m11", "result": "r11"}\n```'
-    if n == 12:
-        return 'Sure! Here is the info you asked for: {"summary":"s12","method":"m12","result":"r12"} hope that helps'
-    return json.dumps({"summary": f"sum{n}", "method": f"meth{n}", "result": f"res{n}"})
+def csv_rows():
+    with Path("triage_table.csv").open(encoding="utf-8", newline="") as csv_file:
+        return list(csv.DictReader(csv_file))
 
-completions = FakeCompletions(script)
-class FakeChat:
-    completions = completions
-class FakeClient:
-    chat = FakeChat()
-client = FakeClient()
 
-# ---- Execute the three cells in a shared namespace ---------------------------
-ns = {"client": client, "MODEL": "mock-model"}
-exec(load_cell, ns)
-print("3a: loaded", len(ns["ABSTRACTS"]), "abstracts")
-assert len(ns["ABSTRACTS"]) == 12
+def smoke_test(cells):
+    sample = {}
+    run_cell(cells, "settings", sample)
+    sample["USE_SAMPLE_RESPONSES"] = True
+    run_cell(cells, "connect", sample)
+    for name in CORE_CELLS:
+        run_cell(cells, name, sample)
+    assert sample["client"] is None
+    assert len(sample["ABSTRACTS"]) == 12
+    assert len(csv_rows()) == 3
+    assert all(row["status"] == "ok" and row["source"] == "prepared sample" for row in csv_rows())
+    assert len(sample["retrieved"]) == 3
+    assert [record["id"] for record in sample["cited"]] == ["2405.19901v1"]
 
-exec(batch_cell, ns)
-print("3b: total model calls =", completions.calls)
-rows = ns["rows"]
-print("3b: rows =", len(rows))
-# Expect: 11 clean/fenced OK + 1 that failed-then-retried OK = 12 ok rows, 0 parse failures
-parse_failed = [r for r in rows if r["summary"] == "PARSE FAILED"]
-print("3b: PARSE FAILED rows =", len(parse_failed))
-# call 12 returned prose -> first attempt JSON fails, retry (call 13) returns clean -> OK
-assert completions.calls == 13, f"expected 13 calls (12 + 1 retry), got {completions.calls}"
-assert len(rows) == 12
-assert all(r["summary"] != "PARSE FAILED" for r in rows), "retry should have recovered row 12"
-# verify the fenced row 11 parsed cleanly
-r11 = rows[10]
-assert r11["summary"] == "s11" and r11["method"] == "m11", f"fenced row wrong: {r11}"
-print("3b: fence-stripping + retry both verified OK")
+    requests = []
+    batch_replies = []
 
-exec(csv_cell, ns)
-with open("triage_table.csv") as f:
-    head = f.readline().strip()
-print("3c: csv header =", head)
-assert head == "field,title,arxiv_id,summary,method,result"
-import csv as _csv
-with open("triage_table.csv") as f:
-    n_rows = sum(1 for _ in _csv.reader(f)) - 1
-print("3c: data rows in csv =", n_rows)
-assert n_rows == 12
-print("\nALL SMOKE TESTS PASSED")
+    def ask(**request):
+        requests.append(request)
+        if "response_format" not in request:
+            content = request["messages"][0]["content"]
+            if "Passages:" in content:
+                assert "[2405.19901v1]" in content
+                answer = "It forecasts next-day pollutant levels [2405.19901v1]."
+            else:
+                answer = "Example reply."
+            return SimpleNamespace(
+                model_dump=lambda: sample["response_data"],
+                choices=[SimpleNamespace(message=SimpleNamespace(content=answer))],
+            )
+        assert request["response_format"]["json_schema"]["strict"]
+        text, finish = batch_replies.pop(0) if batch_replies else (
+            json.dumps({"summary": "Summary", "method": "Method", "result": "Result"}),
+            "stop",
+        )
+        return SimpleNamespace(choices=[
+            SimpleNamespace(message=SimpleNamespace(content=text), finish_reason=finish),
+        ])
+
+    live = {}
+    run_cell(cells, "settings", live)
+    live["ask"] = ask
+    live_cells = dict(cells)
+    live_cells["rag-retrieve"] = cells["rag-retrieve"].replace(
+        "USE_KEYWORD_RETRIEVAL = False", "USE_KEYWORD_RETRIEVAL = True",
+    )
+    for name in CORE_CELLS:
+        run_cell(live_cells, name, live)
+    assert len(requests) == 7
+    assert len(csv_rows()) == 3
+    assert all(row["status"] == "ok" for row in csv_rows())
+    assert [record["id"] for record in live["cited"]] == ["2405.19901v1"]
+
+    batch_replies.extend([("[]", "stop"), ('{"summary":"only one field"}', "stop"), (None, "length")])
+    run_cell(cells, "batch", live)
+    run_cell(cells, "export", live)
+    assert len(csv_rows()) == 3
+    assert {row["status"] for row in csv_rows()} == {"review: incomplete or invalid response"}
+
+    live["rows"] = live["triage"](live["ABSTRACTS"])
+    run_cell(cells, "export", live)
+    assert len(csv_rows()) == 12
+
+
+if __name__ == "__main__":
+    assert NOTEBOOK.read_bytes() == (WORKSHOP / "03_notebook_talking_to_a_model.ipynb").read_bytes()
+    notebook = nbformat.read(NOTEBOOK, as_version=4)
+    nbformat.validate(notebook)
+    cells = {cell.id: cell.source for cell in notebook.cells if cell.cell_type == "code"}
+    assert all(not cell.get("outputs") for cell in notebook.cells)
+
+    previous_dir = Path.cwd()
+    with TemporaryDirectory() as temp:
+        os.chdir(temp)
+        try:
+            smoke_test(cells)
+        finally:
+            os.chdir(previous_dir)
+    print("Sample mode, structured output, invalid replies, CSV export, and RAG citation checks passed.")
